@@ -1,0 +1,9 @@
+[Unit]
+Description=Run Telescope Pruner 30s after boot
+
+[Timer]
+OnBootSec=30sec
+Unit=telescope-pruner.service
+
+[Install]
+WantedBy=timers.target

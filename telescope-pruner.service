@@ -1,0 +1,16 @@
+[Unit]
+Description=Telescope Pruner - Auto prune Laravel Telescope entries in Docker containers
+After=docker.service
+Requires=docker.service
+
+[Service]
+Type=oneshot
+ExecStart=/usr/local/bin/telescope-pruner
+StandardOutput=journal
+StandardError=journal
+SyslogIdentifier=telescope-pruner
+
+# Security hardening
+NoNewPrivileges=true
+ProtectHome=true
+PrivateTmp=true
