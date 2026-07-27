@@ -7,6 +7,7 @@ import (
 	"os"
 	"os/exec"
 	"strings"
+	"time"
 )
 
 func main() {
@@ -77,17 +78,34 @@ func processContainer(containerID string) {
 		return // No telescope package → skip
 	}
 
-	// Step 4: Run telescope:prune
+	// Step 4: Run telescope:prune with retry
+	// Container may be running but not fully initialized (DB not ready, etc.)
+	// Retry up to 3 times with backoff: 5s, 10s, 15s
 	artisanPath := artisanDir + "/artisan"
+	retryDelays := []time.Duration{5 * time.Second, 10 * time.Second, 15 * time.Second}
+
 	output, err := dockerExec(containerID, "php", artisanPath, "telescope:prune")
-	if err != nil {
-		slog.Error("telescope:prune failed",
-			"container", containerID,
-			"artisan_dir", artisanDir,
-			"error", err,
-			"output", output,
-		)
+	if err == nil {
+		return // Success on first attempt
 	}
+
+	for i, delay := range retryDelays {
+		time.Sleep(delay)
+		output, err = dockerExec(containerID, "php", artisanPath, "telescope:prune")
+		if err == nil {
+			return // Success on retry
+		}
+		_ = i // suppress unused warning
+	}
+
+	// All retries exhausted → log error
+	slog.Error("telescope:prune failed after all retries",
+		"container", containerID,
+		"artisan_dir", artisanDir,
+		"retries", len(retryDelays),
+		"error", err,
+		"output", output,
+	)
 }
 
 // findArtisanDir locates the directory containing the Laravel artisan file inside a container.
