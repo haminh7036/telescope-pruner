@@ -10,7 +10,8 @@ A high-performance lightweight Go utility and systemd service designed to automa
   - Checks if PHP is available inside the container (`php -v`).
   - Finds `artisan` both at root directory and inside subfolders (`find -maxdepth 3`).
   - Verifies presence of `laravel/telescope` package in `vendor/`.
-- **Silent & Clean**: Only logs actual system/runtime errors to `journald` (skips normal non-Telescope / non-PHP containers silently).
+- **Automatic Retry with Backoff**: Retries `telescope:prune` up to 3 times (5s, 10s, 15s delays) if a container is still initializing (e.g. database connection not yet ready).
+- **Silent & Clean**: Only logs actual system/runtime errors to `journald` after all retries are exhausted (skips normal non-Telescope / non-PHP containers silently).
 - **Zero Runtime Dependencies**: Compiled as a small (~2MB) static Go binary with standard library only.
 
 ## Structure
